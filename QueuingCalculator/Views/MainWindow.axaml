@@ -10,20 +10,6 @@
         WindowStartupLocation="CenterScreen">
 
     <Window.Styles>
-        <Style Selector="Border.stats">
-            <Setter Property="Background" Value="#10808080" />
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="Padding" Value="10,8" />
-            <Setter Property="Margin" Value="0,10,0,0" />
-        </Style>
-        <Style Selector="TextBlock.subheader">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="TextBlock.overridden">
-            <Setter Property="Foreground" Value="#F9A825" />
-            <Setter Property="FontSize" Value="12" />
-        </Style>
         <!-- Avalonia has no GroupBox: a bordered panel with a bold header stands in for it. -->
         <Style Selector="Border.section">
             <Setter Property="BorderBrush" Value="#40808080" />
@@ -111,21 +97,6 @@
                     </StackPanel>
                 </Border>
 
-                <Border Classes="section">
-                    <StackPanel>
-                        <TextBlock Classes="header" Text="Parameters" />
-                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
-                            <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="Arrival rate (λ)" />
-                            <TextBox Grid.Row="0" Grid.Column="1" Classes="numeric" Text="{Binding LambdaText}" />
-                            <TextBlock Grid.Row="0" Grid.Column="2" Classes="unit" Text="{Binding RateUnitLabel}" />
-
-                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="label" Text="Service rate (μ)" />
-                            <TextBox Grid.Row="1" Grid.Column="1" Classes="numeric" Text="{Binding MuText}" />
-                            <TextBlock Grid.Row="1" Grid.Column="2" Classes="unit" Text="{Binding RateUnitLabel}" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
                 <views:DistributionEditor DataContext="{Binding Arrival}" />
 
                 <views:DistributionEditor DataContext="{Binding Service}" />
@@ -149,7 +120,7 @@
 
             <Border Classes="section">
                 <StackPanel>
-                    <TextBlock Classes="header" Text="Time Unit" />
+                    <TextBlock Classes="header" Text="Show results in" />
                     <StackPanel Orientation="Horizontal" Spacing="16">
                         <RadioButton GroupName="TimeUnit" Content="Seconds" IsChecked="{Binding IsSeconds}" />
                         <RadioButton GroupName="TimeUnit" Content="Minutes" IsChecked="{Binding IsMinutes}" />
@@ -166,54 +137,51 @@
                 <StackPanel>
                     <TextBlock Classes="header" Text="Results" />
                     <Grid Classes="metrics" ColumnDefinitions="Auto,*,Auto,Auto"
-                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="symbol" Text="ρ" Margin="0,7,16,7" />
-                        <TextBlock Grid.Row="0" Grid.Column="1" Text="Utilization (active)" />
-                        <TextBlock Grid.Row="0" Grid.Column="2" Classes="value" Text="{Binding Rho, Converter={StaticResource Number}}" />
+                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="symbol" Text="λ" Margin="0,7,16,7" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="Arrival rate" />
+                        <TextBlock Grid.Row="0" Grid.Column="2" Classes="value" Text="{Binding LambdaResult, Converter={StaticResource Number}}" />
+                        <TextBlock Grid.Row="0" Grid.Column="3" Classes="unit" Text="{Binding TimeUnitLabel, StringFormat='per {0}'}" />
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="symbol" Text="ρ₀" Margin="0,7,16,7" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="Idle proportion" />
-                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="value" Text="{Binding Rho0, Converter={StaticResource Number}}" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="symbol" Text="μ" Margin="0,7,16,7" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="Service rate" />
+                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="value" Text="{Binding MuResult, Converter={StaticResource Number}}" />
+                        <TextBlock Grid.Row="1" Grid.Column="3" Classes="unit" Text="{Binding TimeUnitLabel, StringFormat='per {0}'}" />
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="symbol" Text="Lq" Margin="0,7,16,7" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="Avg number in queue" />
-                        <TextBlock Grid.Row="2" Grid.Column="2" Classes="value" Text="{Binding Lq, Converter={StaticResource Number}}" />
+                        <Separator Grid.Row="2" Grid.ColumnSpan="4" Margin="0,8" />
 
-                        <TextBlock Grid.Row="3" Grid.Column="0" Classes="symbol" Text="Wq" Margin="0,7,16,7" />
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="Avg time in queue" />
-                        <TextBlock Grid.Row="3" Grid.Column="2" Classes="value" Text="{Binding Wq, Converter={StaticResource Number}}" />
-                        <TextBlock Grid.Row="3" Grid.Column="3" Classes="unit" Text="{Binding TimeUnitLabel}" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" Classes="symbol" Text="ρ" Margin="0,7,16,7" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="Utilization (active)" />
+                        <TextBlock Grid.Row="3" Grid.Column="2" Classes="value" Text="{Binding Rho, Converter={StaticResource Number}}" />
 
-                        <TextBlock Grid.Row="4" Grid.Column="0" Classes="symbol" Text="W" Margin="0,7,16,7" />
-                        <TextBlock Grid.Row="4" Grid.Column="1" Text="Avg time in system" />
-                        <TextBlock Grid.Row="4" Grid.Column="2" Classes="value" Text="{Binding W, Converter={StaticResource Number}}" />
-                        <TextBlock Grid.Row="4" Grid.Column="3" Classes="unit" Text="{Binding TimeUnitLabel}" />
+                        <TextBlock Grid.Row="4" Grid.Column="0" Classes="symbol" Text="ρ₀" Margin="0,7,16,7" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="Idle proportion" />
+                        <TextBlock Grid.Row="4" Grid.Column="2" Classes="value" Text="{Binding Rho0, Converter={StaticResource Number}}" />
 
-                        <TextBlock Grid.Row="5" Grid.Column="0" Classes="symbol" Text="L" Margin="0,7,16,7" />
-                        <TextBlock Grid.Row="5" Grid.Column="1" Text="Avg number in system" />
-                        <TextBlock Grid.Row="5" Grid.Column="2" Classes="value" Text="{Binding L, Converter={StaticResource Number}}" />
+                        <TextBlock Grid.Row="5" Grid.Column="0" Classes="symbol" Text="Lq" Margin="0,7,16,7" />
+                        <TextBlock Grid.Row="5" Grid.Column="1" Text="Avg number in queue" />
+                        <TextBlock Grid.Row="5" Grid.Column="2" Classes="value" Text="{Binding Lq, Converter={StaticResource Number}}" />
 
-                        <Separator Grid.Row="6" Grid.ColumnSpan="4" Margin="0,8" />
+                        <TextBlock Grid.Row="6" Grid.Column="0" Classes="symbol" Text="Wq" Margin="0,7,16,7" />
+                        <TextBlock Grid.Row="6" Grid.Column="1" Text="Avg time in queue" />
+                        <TextBlock Grid.Row="6" Grid.Column="2" Classes="value" Text="{Binding Wq, Converter={StaticResource Number}}" />
+                        <TextBlock Grid.Row="6" Grid.Column="3" Classes="unit" Text="{Binding TimeUnitLabel}" />
 
-                        <TextBlock Grid.Row="7" Grid.Column="0" Classes="symbol" Text="Cₐ²" Margin="0,7,16,7" />
-                        <TextBlock Grid.Row="7" Grid.Column="1" Text="Arrival SCV used" />
-                        <TextBlock Grid.Row="7" Grid.Column="2" Classes="value" Text="{Binding CaSquared, Converter={StaticResource Number}}" />
+                        <TextBlock Grid.Row="7" Grid.Column="0" Classes="symbol" Text="W" Margin="0,7,16,7" />
+                        <TextBlock Grid.Row="7" Grid.Column="1" Text="Avg time in system" />
+                        <TextBlock Grid.Row="7" Grid.Column="2" Classes="value" Text="{Binding W, Converter={StaticResource Number}}" />
+                        <TextBlock Grid.Row="7" Grid.Column="3" Classes="unit" Text="{Binding TimeUnitLabel}" />
 
-                        <TextBlock Grid.Row="8" Grid.Column="0" Classes="symbol" Text="Cₛ²" Margin="0,7,16,7" />
-                        <TextBlock Grid.Row="8" Grid.Column="1" Text="Service SCV used" />
-                        <TextBlock Grid.Row="8" Grid.Column="2" Classes="value" Text="{Binding CsSquared, Converter={StaticResource Number}}" />
-
-                        <TextBlock Grid.Row="9" Grid.Column="0" Classes="symbol" Text="σₛ²" Margin="0,7,16,7" />
-                        <TextBlock Grid.Row="9" Grid.Column="1" Text="Service variance used" />
-                        <TextBlock Grid.Row="9" Grid.Column="2" Classes="value" Text="{Binding ServiceVariance, Converter={StaticResource Number}}" />
-                        <TextBlock Grid.Row="9" Grid.Column="3" Classes="unit" Text="{Binding TimeUnitLabel, StringFormat='{}{0}²'}" />
+                        <TextBlock Grid.Row="8" Grid.Column="0" Classes="symbol" Text="L" Margin="0,7,16,7" />
+                        <TextBlock Grid.Row="8" Grid.Column="1" Text="Avg number in system" />
+                        <TextBlock Grid.Row="8" Grid.Column="2" Classes="value" Text="{Binding L, Converter={StaticResource Number}}" />
                     </Grid>
                 </StackPanel>
             </Border>
 
             <TextBlock Classes="hint"
-                       Text="Rates are entered per selected time unit; W and Wq are reported in that same unit. ρ, ρ₀, L and Lq are unitless." />
+                       Text="Times and rates are shown in the selected unit. ρ, ρ₀, L and Lq have no unit." />
         </StackPanel>
     </Grid>
 </Window>

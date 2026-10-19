@@ -8,6 +8,25 @@
     <Border Classes="section">
         <StackPanel>
             <TextBlock Classes="header" Text="{Binding Title}" />
+
+            <!-- Rate: N customers every T units -->
+            <Grid ColumnDefinitions="*,Auto,*,Auto">
+                <TextBox Grid.Column="0" Classes="numeric" Text="{Binding CountText}" />
+                <TextBlock Grid.Column="1" Classes="label" Margin="8,0" Text="customers every" />
+                <TextBox Grid.Column="2" Classes="numeric" Text="{Binding PeriodText}" />
+                <ComboBox Grid.Column="3" Margin="8,0,0,0" MinWidth="110"
+                          ItemsSource="{Binding TimeUnits}"
+                          SelectedItem="{Binding RateUnit}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="m:TimeUnit">
+                            <TextBlock Text="{Binding Converter={StaticResource EnumDisplay}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </Grid>
+            <TextBlock Classes="hint" Text="{Binding RateSummary}" />
+
+            <TextBlock Classes="label" Text="Distribution" Margin="0,10,0,4" />
             <ComboBox ItemsSource="{Binding DistributionTypes}"
                       SelectedItem="{Binding SelectedType}"
                       IsEnabled="{Binding IsEditable}">
@@ -19,7 +38,7 @@
             </ComboBox>
 
             <!-- Distribution parameters -->
-            <StackPanel IsEnabled="{Binding ParamsEditable}">
+            <StackPanel IsEnabled="{Binding IsEditable}">
                 <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" Margin="0,8,0,0"
                       IsVisible="{Binding ShowUniformParams}">
                     <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="{Binding UniformALabel}" />
@@ -47,39 +66,6 @@
                     <TextBox Grid.Column="1" Classes="numeric" Text="{Binding WeibullKText}" />
                 </Grid>
             </StackPanel>
-
-            <!-- Derived statistics: editable, typing in one overrides the distribution -->
-            <Border Classes="stats">
-                <StackPanel>
-                    <TextBlock Classes="subheader" Text="Statistics" Margin="0,0,0,4" />
-                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,2">
-                        <TextBlock Grid.Column="0" Classes="label" Text="{Binding MeanLabel}" />
-                        <TextBox Grid.Column="1" Classes="numeric" Text="{Binding MeanText}"
-                                 IsEnabled="{Binding IsMeanEditable}"
-                                 ToolTip.Tip="Mean time between arrivals / mean service time. Editing it sets the rate. For Uniform it is (a+b)/2." />
-                        <TextBlock Grid.Column="2" Classes="unit" Text="{Binding TimeUnitLabel}" />
-                    </Grid>
-                    <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" IsEnabled="{Binding IsEditable}">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="{Binding VarianceLabel}" />
-                        <TextBox Grid.Row="0" Grid.Column="1" Classes="numeric" Text="{Binding VarianceText}" />
-                        <TextBlock Grid.Row="0" Grid.Column="2" Classes="label" Margin="12,0,12,0" Text="{Binding StdDevLabel}" />
-                        <TextBox Grid.Row="0" Grid.Column="3" Classes="numeric" Text="{Binding StdDevText}" />
-
-                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="label" Text="{Binding ScvLabel}" />
-                        <TextBox Grid.Row="1" Grid.Column="1" Classes="numeric" Text="{Binding ScvText}" />
-                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Margin="12,0,12,0" Text="{Binding CvLabel}" />
-                        <TextBox Grid.Row="1" Grid.Column="3" Classes="numeric" Text="{Binding CvText}" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0" IsVisible="{Binding IsOverridden}">
-                        <TextBlock Grid.Column="0" Classes="overridden" TextWrapping="Wrap" VerticalAlignment="Center"
-                                   Text="✎ Overridden — distribution parameters are ignored." />
-                        <Button Grid.Column="1" Content="Reset" Command="{Binding ResetCommand}" Margin="8,0,0,0" />
-                    </Grid>
-                    <TextBlock Classes="hint" IsVisible="{Binding ParamsEditable}"
-                               Text="Type a known mean to set the rate, or a known σ², σ, C² or C to override the distribution." />
-                </StackPanel>
-            </Border>
 
             <TextBlock Classes="hint" Text="{Binding LockedHint}" IsVisible="{Binding ShowLockedHint}" />
         </StackPanel>

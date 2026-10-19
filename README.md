@@ -12,12 +12,10 @@ Runs on Linux, Windows and macOS.
   - **M/G/1** — exponential arrivals, general service (Pollaczek–Khinchine)
   - **G/G/1** — general arrivals and service (approximation using Cₐ² and Cₛ²)
 - **Five distributions** per side: Poisson / Exponential, Uniform, Gamma, Normal, Weibull
-- **Enter what you know** — every derived statistic is also an input:
-  - **Mean** (1/λ or 1/μ): typing a mean sets the rate, and vice versa
-  - **σ², σ, C², C**: typing any one overrides the distribution and recomputes the other three; **Reset** returns to the distribution's values
-- **Time units**: seconds, minutes or hours (rates are entered per unit; times are reported in the same unit)
+- **Plain inputs**: rates are entered as "N customers every T seconds / minutes / hours" (e.g. 5 every 2 min → λ = 5/2 = 2.5 per min); arrivals and service can use different units. Mean, σ², C² etc. are derived from the distribution, not entered
+- **Results in any time unit**: pick seconds, minutes or hours and W, Wq, λ and μ are converted (2 min shows as 120 sec or 0.0333 hr)
 - **Validation as you type**: Calculate is disabled until inputs are valid, and unstable systems (ρ ≥ 1) are reported instead of producing results
-- **Results**: ρ, ρ₀, Lq, Wq, W, L, plus the Cₐ², Cₛ² and σₛ² actually used by the formulas
+- **Results**: λ, μ, ρ, ρ₀, Lq, Wq, W, L
 
 ## Formulas
 
@@ -79,7 +77,7 @@ dotnet run --project QueuingCalculator.Tests   # runs the test suite
 - λ = 6, μ = 5 (and ρ = 1 exactly) are flagged as unstable
 - M/G/1 with σₛ² = 0 matches the M/D/1 result
 - Gamma and Weibull with k = 1 behave as exponential; Weibull k = 2 gives C² = 4/π − 1
-- ViewModel behaviour: typed statistics override the distribution, the mean ↔ rate link, Reset, and model-driven locking
+- ViewModel behaviour: "N every T unit" rate inputs, mixed input units, result conversion when the display unit changes, and model-driven locking
 
 It exits with code 0 when all checks pass.
 

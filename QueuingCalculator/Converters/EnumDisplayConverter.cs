@@ -17,6 +17,9 @@ public class EnumDisplayConverter : IValueConverter
         DistributionType.Gamma => "Gamma",
         DistributionType.Normal => "Normal",
         DistributionType.Weibull => "Weibull",
+        TimeUnit.Seconds => "seconds",
+        TimeUnit.Minutes => "minutes",
+        TimeUnit.Hours => "hours",
         _ => value?.ToString()
     };
 

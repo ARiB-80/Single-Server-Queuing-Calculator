@@ -129,79 +129,76 @@ var overrideHidesBadParams = DistributionStatsHelper.Build(DistributionType.Unif
 overrideHidesBadParams.VarianceOverride = 0.01;
 Assert("override ignores invalid distribution params", DistributionStatsHelper.Validate(overrideHidesBadParams, "Service") is null);
 
-Console.WriteLine("\n== ViewModel: editable statistics ==");
-var vm = new MainViewModel { SelectedModel = QueueModelType.GG1 };
-Assert("G/G/1: both sides editable", vm.Arrival.IsEditable && vm.Service.IsEditable);
-Assert("exponential service shows Cₛ² = 1", vm.Service.ScvText == "1");
-Assert("exponential service shows σₛ² = 0.04", vm.Service.VarianceText == "0.04");
+Console.WriteLine("\n== ViewModel: rate inputs ==");
+var vm = new MainViewModel();
+Check("defaults: λ = 2 per min", vm.Lambda, 2);
+Check("defaults: μ = 5 per min", vm.Mu, 5);
+vm.Arrival.CountText = "5";
+vm.Arrival.PeriodText = "2";
+Check("5 customers every 2 min → λ = 2.5", vm.Lambda, 2.5, 1e-12);
+Assert("rate summary shown", vm.Arrival.RateSummary == "λ = 2.5 per min");
+vm.Arrival.CountText = "30";
+vm.Arrival.PeriodText = "1";
+vm.Arrival.RateUnit = TimeUnit.Hours;
+Check("30 every 1 hr → 0.5 per min", vm.Lambda, 0.5, 1e-12);
+vm.Arrival.CountText = "1";
+vm.Arrival.PeriodText = "30";
+vm.Arrival.RateUnit = TimeUnit.Seconds;
+Check("1 every 30 sec → 2 per min", vm.Lambda, 2, 1e-12);
 
-vm.Service.SelectedType = DistributionType.Gamma; // k = 2 → C² = 0.5
-Assert("Gamma(k=2) shows Cₛ² = 0.5", vm.Service.ScvText == "0.5");
+vm.Arrival.PeriodText = "0";
+Assert("zero time blocks Calculate", !vm.CalculateCommand.CanExecute(null) && vm.HasValidationMessage);
+vm.Arrival.PeriodText = "abc";
+Assert("non-numeric time blocks Calculate", !vm.CalculateCommand.CanExecute(null));
+vm.Arrival.PeriodText = "30";
+vm.Service.CountText = "";
+Assert("blank count blocks Calculate", !vm.CalculateCommand.CanExecute(null));
+vm.Service.CountText = "5";
+Assert("valid again", vm.CalculateCommand.CanExecute(null));
 
-vm.Service.ScvText = "0.25"; // user types a known Cs²
-Assert("typing Cₛ² sets override", vm.Service.IsOverridden && !vm.Service.ParamsEditable);
-Assert("typed box is kept as typed", vm.Service.ScvText == "0.25");
-Assert("σₛ² recomputed = C²·mean² = 0.01", vm.Service.VarianceText == "0.01");
-Assert("σₛ recomputed = 0.1", vm.Service.StdDevText == "0.1");
-Assert("Cₛ recomputed = 0.5", vm.Service.CvText == "0.5");
+Console.WriteLine("\n== ViewModel: mixed units ==");
+var hours = new MainViewModel();
+hours.Arrival.CountText = "120"; hours.Arrival.RateUnit = TimeUnit.Hours; // = 2 per min
+hours.Service.CountText = "1"; hours.Service.PeriodText = "12"; hours.Service.RateUnit = TimeUnit.Seconds; // = 5 per min
+hours.CalculateCommand.Execute(null);
+Check("mixed units: ρ = 0.4", hours.Rho ?? double.NaN, 0.4, 1e-12);
+Check("mixed units: W = 1/3 min", hours.W ?? double.NaN, 1.0 / 3, 1e-12);
 
-vm.MuText = "4"; // rate change keeps C² fixed, variance follows (mean 0.25)
-Assert("μ change keeps typed Cₛ²", vm.Service.ScvText == "0.25");
-Assert("μ change recomputes σₛ² = 0.25·0.25² = 0.015625", vm.Service.VarianceText == "0.015625");
-vm.MuText = "5";
+Console.WriteLine("\n== ViewModel: display unit converts results ==");
+var d = new MainViewModel();
+d.Arrival.CountText = "5"; d.Arrival.PeriodText = "2";
+d.Service.CountText = "3";
+d.CalculateCommand.Execute(null);
+Check("M/M/1 ρ = 5/6", d.Rho ?? double.NaN, 5.0 / 6, 1e-12);
+Check("W = 2 min", d.W ?? double.NaN, 2, 1e-12);
+double wqMin = d.Wq ?? double.NaN, lq = d.Lq ?? double.NaN;
+d.SelectedTimeUnit = TimeUnit.Hours;
+Check("hours: W = 2/60 hr", d.W ?? double.NaN, 2.0 / 60, 1e-12);
+Check("hours: Wq = Wq(min)/60", d.Wq ?? double.NaN, wqMin / 60, 1e-12);
+Check("hours: λ = 150 per hr", d.LambdaResult ?? double.NaN, 150, 1e-9);
+Check("hours: μ = 180 per hr", d.MuResult ?? double.NaN, 180, 1e-9);
+Check("hours: Lq unchanged", d.Lq ?? double.NaN, lq, 1e-12);
+d.SelectedTimeUnit = TimeUnit.Seconds;
+Check("seconds: W = 120 sec", d.W ?? double.NaN, 120, 1e-9);
+Check("seconds: σₛ² = (1/3 min)² in sec² = 400", d.ServiceVariance ?? double.NaN, 400, 1e-9);
+Assert("unit change keeps results", d.Rho is not null && d.HasError == false);
 
-vm.Arrival.ScvText = "1";
-vm.CalculateCommand.Execute(null);
-double expectedLq = 0.16 * 1.25 * (1 + 0.16 * 0.25) / (2 * 0.6 * (1 + 0.16 * 0.25));
-Check("G/G/1 Lq with Ca² = 1, Cs² = 0.25", vm.Lq ?? double.NaN, expectedLq, 1e-9);
-Check("Cₛ² used shown in results", vm.CsSquared ?? double.NaN, 0.25, 1e-12);
+Console.WriteLine("\n== ViewModel: distribution parameters in the side's unit ==");
+var u1 = new MainViewModel { SelectedModel = QueueModelType.GG1 };
+u1.Service.SelectedType = DistributionType.Uniform; // a/b default 0.1/0.3 min
+var u2 = new MainViewModel { SelectedModel = QueueModelType.GG1 };
+u2.Service.CountText = "300"; u2.Service.RateUnit = TimeUnit.Hours;
+u2.Service.SelectedType = DistributionType.Uniform;
+u2.Service.UniformAText = (0.1 / 60).ToString(System.Globalization.CultureInfo.InvariantCulture);
+u2.Service.UniformBText = (0.3 / 60).ToString(System.Globalization.CultureInfo.InvariantCulture);
+u1.CalculateCommand.Execute(null);
+u2.CalculateCommand.Execute(null);
+Check("Uniform in hr gives same Cₛ²", u2.CsSquared ?? double.NaN, u1.CsSquared ?? double.NaN, 1e-9);
+Check("Uniform in hr gives same Lq", u2.Lq ?? double.NaN, u1.Lq ?? double.NaN, 1e-9);
 
-vm.Service.VarianceText = "-1";
-Assert("negative override blocks Calculate", !vm.CalculateCommand.CanExecute(null) && vm.HasValidationMessage);
-vm.Service.VarianceText = "0";
-Assert("σ² = 0 is accepted (deterministic)", vm.CalculateCommand.CanExecute(null));
-
-vm.Service.ResetCommand.Execute(null);
-Assert("Reset clears override", !vm.Service.IsOverridden && vm.Service.ScvText == "0.5");
-
-vm.Service.ScvText = "0.3";
-vm.Service.SelectedType = DistributionType.Weibull;
-Assert("changing distribution type clears override", !vm.Service.IsOverridden);
-Check("Weibull(k=2) Cₛ² shown", double.Parse(vm.Service.ScvText, System.Globalization.CultureInfo.InvariantCulture), 4 / Math.PI - 1, 1e-5);
-
-vm.Arrival.ScvText = "2";
-vm.SelectedModel = QueueModelType.MG1;
-Assert("M/G/1 locks arrival and drops its override", !vm.Arrival.IsEditable && !vm.Arrival.IsOverridden && vm.Arrival.ScvText == "1");
-vm.SelectedModel = QueueModelType.MM1;
-Assert("M/M/1 locks service back to exponential", !vm.Service.IsEditable && vm.Service.SelectedType == DistributionType.PoissonExponential);
-
-Console.WriteLine("\n== ViewModel: editable mean ==");
-var vm2 = new MainViewModel();
-Assert("mean shows 1/λ = 0.5", vm2.Arrival.MeanText == "0.5");
-Assert("mean shows 1/μ = 0.2", vm2.Service.MeanText == "0.2");
-
-vm2.Arrival.MeanText = "0.25"; // works even while M/M/1 locks the distribution
-Assert("typing arrival mean sets λ = 4", vm2.LambdaText == "4");
-Assert("typed mean box is kept as typed", vm2.Arrival.MeanText == "0.25");
-Assert("arrival σ² follows new mean (0.0625)", vm2.Arrival.VarianceText == "0.0625");
-
-vm2.MuText = "8";
-Assert("typing μ updates the service mean box", vm2.Service.MeanText == "0.125");
-
-vm2.Service.MeanText = "";
-Assert("blank mean blanks μ and blocks Calculate", vm2.MuText == "" && !vm2.CalculateCommand.CanExecute(null));
-vm2.Service.MeanText = "0.2";
-Assert("valid mean restores μ = 5", vm2.MuText == "5" && vm2.CalculateCommand.CanExecute(null));
-
-vm2.SelectedModel = QueueModelType.GG1;
-vm2.Service.ScvText = "0.5";
-vm2.Service.MeanText = "0.1";
-Assert("mean change keeps typed Cₛ², σₛ² follows (0.005)", vm2.Service.ScvText == "0.5" && vm2.Service.VarianceText == "0.005" && vm2.MuText == "10");
-
-vm2.Service.SelectedType = DistributionType.Uniform;
-Assert("Uniform mean is read-only and shows (a+b)/2", !vm2.Service.IsMeanEditable && vm2.Service.MeanText == "0.2");
-vm2.Service.MeanText = "1";
-Assert("editing Uniform mean does not change μ", vm2.MuText == "10");
+u1.SelectedModel = QueueModelType.MM1;
+Assert("M/M/1 locks service back to exponential", !u1.Service.IsEditable && u1.Service.SelectedType == DistributionType.PoissonExponential);
+Assert("M/M/1 locks arrivals", !u1.Arrival.IsEditable);
 
 Console.WriteLine(failures == 0 ? "\nAll checks passed." : $"\n{failures} check(s) FAILED.");
 return failures == 0 ? 0 : 1;

@@ -7,9 +7,9 @@ public class MainViewModel : ViewModelBase
 {
     public MainViewModel()
     {
-        Arrival = new DistributionInputViewModel("Arrival", "interarrival", "ₐ", "λ", () => Lambda, t => LambdaText = t,
+        Arrival = new DistributionInputViewModel("Arrivals", "interarrival", "λ", count: "2",
             uniformA: "0.4", uniformB: "0.6", normalSigma: "0.1");
-        Service = new DistributionInputViewModel("Service", "service", "ₛ", "μ", () => Mu, t => MuText = t,
+        Service = new DistributionInputViewModel("Service", "service", "μ", count: "5",
             uniformA: "0.1", uniformB: "0.3", normalSigma: "0.05");
 
         Arrival.Changed += OnInputsChanged;
@@ -17,7 +17,6 @@ public class MainViewModel : ViewModelBase
 
         CalculateCommand = new RelayCommand(Calculate, () => ValidationMessage is null);
         ApplyModelRules();
-        ApplyTimeUnit();
     }
 
     public IReadOnlyList<QueueModelType> ModelTypes { get; } = Enum.GetValues<QueueModelType>();
@@ -54,37 +53,14 @@ public class MainViewModel : ViewModelBase
         Service.LockedHint = "Fixed to Poisson / Exponential for M/M/1.";
     }
 
-    // ---- Rates -----------------------------------------------------------------------------
-    // Inputs are bound as text so that blank or malformed entries are reported, not thrown.
+    // ---- Rates
+    // Both rates are per minute, the canonical unit; each side converts from the unit it was entered in.
 
-    private string _lambdaText = "2";
-    public string LambdaText
-    {
-        get => _lambdaText;
-        set
-        {
-            if (!SetField(ref _lambdaText, value ?? "")) return;
-            Arrival.RefreshStats();
-            OnInputsChanged();
-        }
-    }
-    public double Lambda => DistributionInputViewModel.Parse(LambdaText);
+    public double Lambda => Arrival.RatePerMinute;
+    public double Mu => Service.RatePerMinute;
 
-    private string _muText = "5";
-    public string MuText
-    {
-        get => _muText;
-        set
-        {
-            if (!SetField(ref _muText, value ?? "")) return;
-            Service.RefreshStats();
-            OnInputsChanged();
-        }
-    }
-    public double Mu => DistributionInputViewModel.Parse(MuText);
-
-    // ---- Time unit -------------------------------------------------------------------------
-    // Rates are entered "per unit", so the unit only relabels inputs and time-valued outputs.
+    // ---- Time unit
+    // The unit results are shown in. Changing it converts the time-valued results; it does not recalculate.
 
     private TimeUnit _selectedTimeUnit = TimeUnit.Minutes;
     public TimeUnit SelectedTimeUnit
@@ -97,8 +73,7 @@ public class MainViewModel : ViewModelBase
             OnPropertyChanged(nameof(IsMinutes));
             OnPropertyChanged(nameof(IsHours));
             OnPropertyChanged(nameof(TimeUnitLabel));
-            OnPropertyChanged(nameof(RateUnitLabel));
-            ApplyTimeUnit();
+            RaiseTimeResultsChanged();
         }
     }
 
@@ -106,50 +81,34 @@ public class MainViewModel : ViewModelBase
     public bool IsMinutes { get => SelectedTimeUnit == TimeUnit.Minutes; set { if (value) SelectedTimeUnit = TimeUnit.Minutes; } }
     public bool IsHours { get => SelectedTimeUnit == TimeUnit.Hours; set { if (value) SelectedTimeUnit = TimeUnit.Hours; } }
 
-    public string TimeUnitLabel => SelectedTimeUnit switch
-    {
-        TimeUnit.Seconds => "sec",
-        TimeUnit.Minutes => "min",
-        TimeUnit.Hours => "hr",
-        _ => ""
-    };
+    public string TimeUnitLabel => SelectedTimeUnit.Label();
 
-    public string RateUnitLabel => $"per {TimeUnitLabel}";
+    // ---- Validation
 
-    private void ApplyTimeUnit()
-    {
-        Arrival.TimeUnitLabel = TimeUnitLabel;
-        Service.TimeUnitLabel = TimeUnitLabel;
-    }
-
-    // ---- Validation ------------------------------------------------------------------------
-
-    public string? ValidationMessage
-    {
-        get
-        {
-            if (!(Lambda > 0)) return "Arrival rate λ must be a number greater than 0.";
-            if (!(Mu > 0)) return "Service rate μ must be a number greater than 0.";
-            return Arrival.Validate() ?? Service.Validate();
-        }
-    }
+    public string? ValidationMessage => Arrival.Validate() ?? Service.Validate();
 
     public bool HasValidationMessage => ValidationMessage is not null;
 
-    // ---- Results ---------------------------------------------------------------------------
+    // ---- Results  ---
 
-    private double? _rho, _rho0, _l, _lq, _w, _wq, _caSquared, _csSquared, _serviceVariance;
+    private double? _rho, _rho0, _l, _lq, _caSquared, _csSquared;
     public double? Rho { get => _rho; private set => SetField(ref _rho, value); }
     public double? Rho0 { get => _rho0; private set => SetField(ref _rho0, value); }
     public double? L { get => _l; private set => SetField(ref _l, value); }
     public double? Lq { get => _lq; private set => SetField(ref _lq, value); }
-    public double? W { get => _w; private set => SetField(ref _w, value); }
-    public double? Wq { get => _wq; private set => SetField(ref _wq, value); }
+
+    // Time-valued results are kept in minutes and converted to the selected unit on read.
+    private double? _lambdaPerMin, _muPerMin, _wMin, _wqMin, _serviceVarianceMin2;
+    private double UnitMinutes => SelectedTimeUnit.Minutes();
+    public double? LambdaResult => _lambdaPerMin * UnitMinutes;
+    public double? MuResult => _muPerMin * UnitMinutes;
+    public double? W => _wMin / UnitMinutes;
+    public double? Wq => _wqMin / UnitMinutes;
 
     // The distribution statistics the formulas actually used.
     public double? CaSquared { get => _caSquared; private set => SetField(ref _caSquared, value); }
     public double? CsSquared { get => _csSquared; private set => SetField(ref _csSquared, value); }
-    public double? ServiceVariance { get => _serviceVariance; private set => SetField(ref _serviceVariance, value); }
+    public double? ServiceVariance => _serviceVarianceMin2 / (UnitMinutes * UnitMinutes);
 
     private string? _errorMessage;
     public string? ErrorMessage
@@ -185,14 +144,17 @@ public class MainViewModel : ViewModelBase
         Rho0 = result.Rho0;
         L = result.L;
         Lq = result.Lq;
-        W = result.W;
-        Wq = result.Wq;
         CaSquared = arrivalParams.SCV;
         CsSquared = serviceParams.SCV;
-        ServiceVariance = serviceParams.Variance;
+        _lambdaPerMin = Lambda;
+        _muPerMin = Mu;
+        _wMin = result.W;
+        _wqMin = result.Wq;
+        _serviceVarianceMin2 = serviceParams.Variance;
+        RaiseTimeResultsChanged();
     }
 
-    // ---- Helpers ---------------------------------------------------------------------------
+    // ---- Helpers  ---
 
     // Any input change invalidates the displayed results and may change validity.
     private void OnInputsChanged()
@@ -206,6 +168,17 @@ public class MainViewModel : ViewModelBase
 
     private void ClearResults()
     {
-        Rho = Rho0 = L = Lq = W = Wq = CaSquared = CsSquared = ServiceVariance = null;
+        Rho = Rho0 = L = Lq = CaSquared = CsSquared = null;
+        _lambdaPerMin = _muPerMin = _wMin = _wqMin = _serviceVarianceMin2 = null;
+        RaiseTimeResultsChanged();
+    }
+
+    private void RaiseTimeResultsChanged()
+    {
+        OnPropertyChanged(nameof(LambdaResult));
+        OnPropertyChanged(nameof(MuResult));
+        OnPropertyChanged(nameof(W));
+        OnPropertyChanged(nameof(Wq));
+        OnPropertyChanged(nameof(ServiceVariance));
     }
 }
